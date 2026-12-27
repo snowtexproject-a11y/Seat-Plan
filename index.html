@@ -1,0 +1,110 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stage Seat Planner</title>
+<meta name="claude:search" content="Event seating planner with a stage and round tables. Admins sync a member sheet, drag people onto chairs and name tables. Viewers search for a name to find the seat.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#f4f3ef;--c:#fff;--t:#1d2230;--m:#69707f;--l:#d9d6ce;--a:#0f766e;--h:#fde68a;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12151c;--c:#1c212c;--t:#e8eaf0;--m:#9aa2b3;--l:#333a49;--a:#2dd4bf;--h:#854d0e;--bad:#f87171}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12151c;--c:#1c212c;--t:#e8eaf0;--m:#9aa2b3;--l:#333a49;--a:#2dd4bf;--h:#854d0e;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:13px system-ui,sans-serif}
+header,.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--c);border-bottom:1px solid var(--l)}
+h1{font-size:16px;margin:0 auto 0 0}input,select,button,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}.on{background:var(--a);color:var(--bg)}input[type=number]{width:58px}
+main{display:flex;align-items:flex-start}aside{width:300px;flex:none;border-right:1px solid var(--l);background:var(--c);padding:8px;height:80vh;overflow:auto}
+#hall{flex:1;overflow:auto;height:80vh;padding:12px}#in{width:max-content;margin:auto}
+.stage{background:var(--a);color:var(--bg);text-align:center;font-weight:700;letter-spacing:6px;padding:18px;border-radius:0 0 50% 50%/0 0 40% 40%;margin-bottom:20px}
+.row{display:flex;gap:14px;justify-content:center;margin-bottom:14px}.tb{position:relative;flex:none}
+.disc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--c);border:3px solid var(--a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.disc.over{border-color:var(--bad)}.disc input{width:100px;text-align:center;font-weight:700}
+.ch{position:absolute;transform:translate(-50%,-50%);width:88px;min-height:44px;border:1px dashed var(--l);border-radius:10px;padding:3px;text-align:center;font-size:9px;line-height:1.25;color:var(--m);overflow:hidden;cursor:pointer}
+.ch.f{background:var(--c);border-style:solid;border-color:var(--a)}.ch b{display:block;color:var(--t);font-size:10px}
+.hit{background:var(--h)!important;outline:3px solid var(--bad)}.sel{outline:3px solid var(--a)}
+.p{border:1px solid var(--l);border-radius:8px;padding:5px 7px;margin-top:5px;cursor:grab}.p small{display:block;color:var(--m)}
+details{position:relative}summary{cursor:pointer;border:1px solid var(--l);border-radius:6px;padding:3px 7px;list-style:none}
+.opts{max-height:180px;overflow:auto;border:1px solid var(--l);border-radius:6px;padding:4px;position:absolute;z-index:5;background:var(--c);width:220px}.opts label{display:block}
+#fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+body.view aside,body.view .adm{display:none}body.view .disc input{border:0;pointer-events:none}
+@media(max-width:700px){main{display:block}aside{width:100%;height:45vh}#hall{height:70vh}}
+@media print{header,.bar,aside{display:none!important}#hall{height:auto;overflow:visible}}
+
+#hall{background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--a) 22%,var(--bg)),var(--bg) 70%)}
+.stage{background:linear-gradient(135deg,#0f766e,#1e3a8a 55%,#6d28d9);color:#fff;font-size:44px;letter-spacing:18px;padding:52px 20px;border-bottom:10px solid #f59e0b;box-shadow:0 18px 50px #1e3a8a66;margin-bottom:40px}
+.row{gap:30px;margin-bottom:30px}
+.disc{border:8px solid #f59e0b;background:radial-gradient(circle,var(--c) 55%,color-mix(in srgb,#f59e0b 25%,var(--c)));box-shadow:0 12px 30px #0004;font-size:16px}
+.disc input{width:160px;font-size:24px;font-weight:800;border:0;background:transparent}
+.ch{width:128px;min-height:84px;font-size:11px;border-width:2px;border-radius:14px;padding:6px 5px;transition:transform .15s}
+.ch:hover{transform:translate(-50%,-50%) scale(1.15);z-index:3}
+.ch b{font-size:13px}.ch.f{border-color:hsl(var(--d) 65% 48%);border-top-width:7px;background:color-mix(in srgb,hsl(var(--d) 70% 50%) 12%,var(--c));box-shadow:0 5px 14px #0003}
+.ch i{display:inline-block;font-style:normal;font-weight:700;font-size:11px;color:#fff;background:hsl(var(--d) 60% 40%);border-radius:20px;padding:1px 8px;margin-bottom:2px}
+.ch.hit{animation:p 1s infinite alternate}@keyframes p{to{box-shadow:0 0 0 12px #f59e0b88}}
+</style>
+<header><h1>Stage Seat Planner</h1><span id="st">Connecting…</span><button id="ad" class="on">Admin</button><button id="vw">Viewer</button><input id="find" placeholder="🔍 Find a person’s seat"></header>
+<div class="bar adm">Rows <input type="number" id="rows" min="1" max="20"> Tables per row <input type="number" id="cols" min="1" max="20"> Custom rows <input id="custom" placeholder="e.g. 4,6,6" size="9"> Seats <input type="number" id="seats" min="2" max="24">
+<button id="sync">⟳ Sync Google Sheet</button><button id="fit">Fit seats to people</button><button id="undo">Undo</button><button id="reset">Reset to sheet</button><button id="csv">Export CSV</button></div>
+<dialog id="dlg" style="color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:10px;width:min(300px,90vw)"><p id="dt"></p><input type="password" id="pw" placeholder="Password" style="width:100%"><p id="de" style="color:var(--bad)"></p><button id="dok" class="on">OK</button> <button id="dno">Cancel</button></dialog>
+<div class="bar"><span id="stats"></span><label style="margin-left:auto">Zoom <input type="range" id="zoom" min="15" max="150" value="90"></label><button id="all">Fit whole hall</button></div>
+<main><aside><input id="q" placeholder="Search name, ID, designation…" style="width:100%"><div id="fl"></div>
+<select id="show"><option value="">All</option><option value="u">Not seated</option><option value="s">Seated</option></select> <select id="bulk"></select><div id="cnt"></div><div id="list"></div></aside><div id="hall"><div id="in"></div></div></main>
+<script>
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const API='PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+let S={rows:5,cols:6,custom:'',seats:10,names:{'4-5':'Project'},size:{},a:{}},M=[],hist=[],sel=null,dirty=false,timer,F={},hit='';
+const COLS=[['no','Table No'],['des','Designation'],['dep','Department'],['sec','Section'],['floor','Floor'],['unit','Unit']];
+function parse(v){const h=v[0].map(x=>String(x).toLowerCase().replace(/[^a-z#]/g,'')),ix=n=>h.indexOf(n),g=(r,n)=>String(r[ix(n)]??'').trim();
+if(ix('employeename')<0)throw Error('No “Employee Name” column found');const seen={};
+return v.slice(1).map(r=>{let m={code:g(r,'employeecode'),name:g(r,'employeename'),no:g(r,'tablenumber'),des:g(r,'designation'),dep:g(r,'department'),sec:g(r,'section'),floor:g(r,'floor'),unit:g(r,'unit')};let k=(m.code.length>3?m.code:m.name)+'|'+m.name;seen[k]=(seen[k]||0)+1;m.k=k+(seen[k]>1?seen[k]:'');return m}).filter(m=>m.name)}
+function tables(){const c=S.custom.split(',').map(Number).filter(n=>n>0);let n=0;return Array.from({length:+S.rows||1},(_,r)=>Array.from({length:Math.min(c[r]||+S.cols||1,20)},(_,i)=>{const id=r+'-'+i;n++;return{id,name:S.names[id]??'Table '+n}}))}
+const norm=s=>String(s).trim().toLowerCase().replace(/^(table|t)[\s\-#]*/,'').replace(/^0+(?=\d)/,'');
+function matcher(T){const x={};T.forEach(t=>{const k=norm(t.name);x[k]??=t.id});T.forEach(t=>{const d=t.name.match(/\d+/g);if(d)x[String(+d.at(-1))]??=t.id});return x}
+const R=['^director','deputy director','asst\\. director','head','sr\\. ?gm','^gm','sr\\. ?d\\.?g','d\\.?g\\.?m|deputy general','sr\\. agm','a\\.?g\\.?m','sr\\. ?manager|senior manager','^manager','deputy manager','asst\\. manager|assistant manager'];
+const rank=m=>{const i=R.findIndex(x=>new RegExp(x,'i').test(m.des));return i<0?99:i};
+function plan(){const T=tables(),all=T.flat(),ids=new Set(all.map(t=>t.id)),x=matcher(all),at={},by={};all.forEach(t=>by[t.id]=[]);
+M.forEach(m=>{const a=S.a[m.k];let id=a&&(a[0]===''||ids.has(a[0]))?a[0]:(m.no?x[norm(m.no)]:'');if(id){by[id].push(m);at[m.k]=id}});
+all.forEach(t=>{const p=by[t.id],n=Math.max(+S.size[t.id]||+S.seats||10,p.length),s=Array(n).fill(null),rest=[];p.sort((a,b)=>rank(a)-rank(b));p.forEach(m=>{const i=S.a[m.k]?.[1];i!=null&&i<n&&!s[i]?s[i]=m:rest.push(m)});for(let i=0;i<n&&rest.length;i++)if(!s[i])s[i]=rest.shift();t.s=s;t.n=p.length;t.cap=+S.size[t.id]||+S.seats||10});
+return{T,all,at}}
+function draw(){const P=plan();
+$('in').innerHTML='<div class="stage">STAGE</div>'+P.T.map(row=>'<div class="row">'+row.map(t=>{const n=t.s.length,r=Math.max(175,n*22),w=2*r+140,d=2*r-110;
+return`<div class="tb" data-t="${t.id}" style="width:${w}px;height:${w}px"><div class="disc ${t.n>t.cap?'over':''}" style="width:${d}px;height:${d}px"><input data-name="${t.id}" value="${E(t.name)}"><span>${t.n}/${t.cap} seated</span><label class="adm">Seats <input type="number" data-size="${t.id}" value="${t.cap}" min="2" max="30" style="width:54px"></label></div>`+t.s.map((m,i)=>{const g=-Math.PI/2+i*2*Math.PI/n;return`<div class="ch ${m?'f':''} ${m&&m.k===hit?'hit':''} ${m&&m.k===sel?'sel':''}" style="--d:${m?hue(m.dep):0};left:${w/2+r*Math.cos(g)}px;top:${w/2+r*Math.sin(g)}px" data-s="${i}" ${m?`data-k="${E(m.k)}" draggable="true" title="${E([m.name,m.des,m.dep].join(' · '))}"`:''}>${m?`<i>${i+1}</i><b>${E(m.name)}</b>${E(m.des)}<br>${E(m.dep)}`:'Seat '+(i+1)}</div>`}).join('')+'</div>'}).join('')+'</div>').join('');
+const miss=[...new Set(M.filter(m=>m.no&&!P.at[m.k]&&!S.a[m.k]).map(m=>m.no))];
+$('stats').textContent=`${P.all.length} tables · ${M.length} members · ${Object.keys(P.at).length} seated · ${P.all.filter(t=>t.n>t.cap).length} over capacity`+(miss.length?` · No table named: ${miss.join(', ')}`:'')+(M.length?'':' · Press “Sync Google Sheet” to load members');
+$('bulk').innerHTML='<option value="">Seat filtered at…</option>'+P.all.map(t=>`<option value="${t.id}">${E(t.name)}</option>`).join('');list(P)}
+function shown(P){const q=$('q').value.toLowerCase(),w=$('show').value;return M.filter(m=>(!q||Object.values(m).join(' ').toLowerCase().includes(q))&&COLS.every(([c])=>!F[c]?.size||F[c].has(m[c]))&&(!w||(w==='s')===!!P.at[m.k]))}
+function list(P=plan()){const l=shown(P),nm=Object.fromEntries(P.all.map(t=>[t.id,t.name]));$('cnt').textContent=l.length+' people · drag, or tap then tap a chair';
+$('list').innerHTML=l.map(m=>`<div class="p ${m.k===sel?'sel':''}" draggable="true" data-k="${E(m.k)}"><b>${E(m.name)}</b><small>${E([m.des,m.dep,m.unit].filter(Boolean).join(' · '))}</small><small>Sheet: ${E(m.no||'—')} → ${E(nm[P.at[m.k]]||'not seated')}</small></div>`).join('')}
+function filters(){$('fl').innerHTML=COLS.map(([c,l])=>`<details><summary>${l}${F[c]?.size?' ('+F[c].size+')':''} ▾</summary><div class="opts">${[...new Set(M.map(m=>m[c]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(v=>`<label><input type="checkbox" data-c="${c}" value="${E(v)}" ${F[c]?.has(v)?'checked':''}> ${E(v||'(blank)')}</label>`).join('')}</div></details>`).join('')}
+const admin=()=>!document.body.classList.contains('view');
+function change(f){if(!admin())return;hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();f();draw();save()}
+function save(){dirty=true;clearTimeout(timer);$('st').textContent='Saving…';timer=setTimeout(async()=>{try{await post({state:S});dirty=false;$('st').textContent='Saved ✓'}catch(e){$('st').textContent='Not saved: '+e.message;timer=setTimeout(save,8000)}},800)}
+function move(k,id,seat){const P=plan(),t=P.all.find(t=>t.id===id),o=seat!=null&&t?.s[seat],from=P.at[k],fs=P.all.find(t=>t.id===from)?.s.findIndex(m=>m?.k===k);
+change(()=>{if(o&&o.k!==k)S.a[o.k]=from?[from,fs]:['',null];S.a[k]=[id,seat??null]});sel=null;draw()}
+document.addEventListener('dragstart',e=>{const k=e.target.closest?.('[data-k]');if(k&&admin())e.dataTransfer.setData('text',k.dataset.k)});
+document.addEventListener('dragover',e=>{if(e.target.closest('.tb,#list'))e.preventDefault()});
+function target(e,k){const t=e.target.closest('.tb'),c=e.target.closest('.ch');if(t)move(k,t.dataset.t,c?+c.dataset.s:null);else if(e.target.closest('#list'))move(k,'',null)}
+document.addEventListener('drop',e=>{e.preventDefault();const k=e.dataTransfer.getData('text');if(k&&admin())target(e,k)});
+document.addEventListener('click',e=>{if(!admin()||e.target.closest('input,select,button,details,label'))return;const k=e.target.closest('[data-k]');
+if(sel&&e.target.closest('.tb'))return target(e,sel);if(k){sel=sel===k.dataset.k?null:k.dataset.k;draw()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.name)change(()=>S.names[d.name]=t.value.trim()||d.name);else if(d.size)change(()=>S.size[d.size]=Math.min(30,+t.value));else if(d.c){const s=F[d.c]??=new Set;t.checked?s.add(t.value):s.delete(t.value);list()}else if(['rows','cols','custom','seats'].includes(t.id))change(()=>S[t.id]=t.value)});
+const inputs=()=>['rows','cols','custom','seats'].forEach(i=>$(i).value=S[i]);
+$('q').oninput=()=>list();$('show').onchange=()=>list();
+$('bulk').onchange=e=>{const id=e.target.value,l=shown(plan());if(id)change(()=>l.forEach(m=>S.a[m.k]=[id,null]))};
+$('fit').onclick=()=>change(()=>plan().all.forEach(t=>{if(t.n>t.cap)S.size[t.id]=t.n}));
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());inputs();draw();save()}};
+$('reset').onclick=()=>change(()=>S.a={});
+$('zoom').oninput=e=>$('in').style.zoom=e.target.value/100;$('in').style.zoom=.9;
+$('all').onclick=()=>{$('in').style.zoom=1;const z=Math.min(1,($('hall').clientWidth-30)/$('in').scrollWidth);$('in').style.zoom=z;$('zoom').value=z*100;$('hall').scrollTo(0,0)};
+const hue=t=>[...String(t)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+function mode(v){document.body.classList.toggle('view',v);$('vw').className=v?'on':'';$('ad').className=v?'':'on';sel=null;draw()}
+$('vw').onclick=()=>mode(true);let pass='';
+async function post(o){const r=await(await fetch(API,{method:'POST',body:JSON.stringify({pass,...o})})).json();if(!r.ok)throw Error(r.error||'Failed')}
+function ask(){$('dt').textContent='Enter the admin password';$('pw').value=$('de').textContent='';$('dlg').showModal()}
+async function submit(){pass=$('pw').value;$('de').textContent='Checking…';try{await post({});$('dlg').close();mode(false)}catch(e){$('de').textContent=e.message}}
+$('ad').onclick=()=>{if(!admin())ask()};$('dok').onclick=submit;$('dno').onclick=()=>$('dlg').close();
+$('dlg').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')submit()};
+$('find').oninput=e=>{const q=e.target.value.toLowerCase().trim(),P=plan(),m=q.length>2&&M.find(m=>P.at[m.k]&&(m.name+' '+m.code).toLowerCase().includes(q));hit=m?m.k:'';draw();$('in').querySelector('.hit')?.scrollIntoView({block:'center',inline:'center'})};
+let last='';
+async function load(){if(dirty||/INPUT|SELECT/.test(document.activeElement?.tagName))return;try{const t=await(await fetch(API)).text();if(dirty||t===last)return;const d=JSON.parse(t),first=!last;last=t;M=parse(d.values);if(d.state)S={...S,...d.state};inputs();filters();draw();if(first)$('all').click();$('st').textContent='● Live'}catch(e){$('st').textContent='Cannot reach the sheet. Check the API link.'}}
+$('sync').onclick=()=>{last='';load()};
+$('csv').onclick=()=>{const out=[['Table','Seat','Name','Designation','Department']];plan().all.forEach(t=>t.s.forEach((m,i)=>m&&out.push([t.name,i+1,m.name,m.des,m.dep])));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')]));a.download='seat-plan.csv';a.click()};
+inputs();filters();mode(true);load();setInterval(load,20000);
+</script>
