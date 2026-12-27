@@ -48,7 +48,7 @@ body.view aside,body.view .adm{display:none}body.view .disc input{border:0;point
 <select id="show"><option value="">All</option><option value="u">Not seated</option><option value="s">Seated</option></select> <select id="bulk"></select><div id="cnt"></div><div id="list"></div></aside><div id="hall"><div id="in"></div></div></main>
 <script>
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const API='PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+const API='https://script.google.com/macros/s/AKfycbzNT9ECRf4wGHZ2u_K8XVjFRzB0FeT0e_SsSd8ZMuZ7xcf_dwtlAqbniWJlQtSuXtdX/exec';
 let S={rows:5,cols:6,custom:'',seats:10,names:{'4-5':'Project'},size:{},a:{}},M=[],hist=[],sel=null,dirty=false,timer,F={},hit='';
 const COLS=[['no','Table No'],['des','Designation'],['dep','Department'],['sec','Section'],['floor','Floor'],['unit','Unit']];
 function parse(v){const h=v[0].map(x=>String(x).toLowerCase().replace(/[^a-z#]/g,'')),ix=n=>h.indexOf(n),g=(r,n)=>String(r[ix(n)]??'').trim();
